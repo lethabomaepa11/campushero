@@ -1,0 +1,8 @@
+{
+  "project": "CampusHero",
+  "framework": "SvelteKit",
+  "mode": "synthetic-only",
+  "base": "/campushero",
+  "source_commit": "6520d9d9b031c79ae9ce0793eac6465dc0e7e571",
+  "source_pr": 6
+}
