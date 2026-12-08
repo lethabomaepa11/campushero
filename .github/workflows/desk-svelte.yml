@@ -1,0 +1,41 @@
+name: CampusHero SvelteKit desk
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/desk
+    env:
+      DESK_TEST_URL: http://127.0.0.1:3074
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/desk/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Verify the static release through Chromium
+        shell: bash
+        run: |
+          mkdir .release
+          cp -r build .release/public
+          cp scripts/serve-desk.mjs .release/serve.mjs
+          cp START-HERE.txt .release/
+          node .release/serve.mjs > "$RUNNER_TEMP/campusdesk-svelte.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 25 --retry-delay 1 --retry-connrefused "$DESK_TEST_URL" >/dev/null
+          npm run test:desk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CampusHero-SvelteKit-Desk
+          path: apps/desk/.release/
+          if-no-files-found: error
