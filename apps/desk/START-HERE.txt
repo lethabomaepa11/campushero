@@ -1,0 +1,8 @@
+CampusHero: single-device lost property desk (SvelteKit)
+
+1. Extract the entire archive.
+2. In that folder run: node serve.mjs
+3. Open http://127.0.0.1:3074 in your own managed browser profile.
+4. Stop the local server with Ctrl+C.
+
+Node 22.12+ is sufficient; there is no install or external service call. Keep using the same browser profile, hostname and port. Exact origin and browser profile determine which local register opens. Clearing browser data deletes this register. Do not enter student names, student numbers, contact details or identifying marks. This is not a shared campus database.

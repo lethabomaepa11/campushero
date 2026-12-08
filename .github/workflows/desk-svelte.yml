@@ -1,0 +1,52 @@
+name: CampusHero SvelteKit desk
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/desk
+    env:
+      DESK_TEST_URL: http://127.0.0.1:3074
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/desk/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Verify the static release through Chromium
+        shell: bash
+        run: |
+          mkdir desk-release
+          cp -r build desk-release/public
+          cp scripts/serve-desk.mjs desk-release/serve.mjs
+          cp START-HERE.txt desk-release/
+          node desk-release/serve.mjs > "$RUNNER_TEMP/campusdesk-svelte.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 25 --retry-delay 1 --retry-connrefused "$DESK_TEST_URL" >/dev/null
+          npm run test:desk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CampusHero-SvelteKit-Desk
+          path: apps/desk/desk-release/
+          if-no-files-found: error
+      - name: Verify the separately built public sample mode
+        shell: bash
+        run: |
+          DESK_BASE_PATH=/campushero VITE_DESK_SAMPLE_ONLY=true npm run build
+          mkdir -p desk-release/public/campushero
+          cp -r build/. desk-release/public/campushero/
+          node desk-release/serve.mjs > "$RUNNER_TEMP/campusdesk-pages.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 25 --retry-delay 1 --retry-connrefused "$DESK_TEST_URL/campushero/" >/dev/null
+          DESK_TEST_SAMPLE_ONLY=1 DESK_TEST_URL="$DESK_TEST_URL/campushero/" npm run test:desk
