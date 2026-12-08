@@ -1,0 +1,10 @@
+CampusHero: single-device lost property desk
+=============================================
+This is the actual Nuxt application built as static files, not a sample database or a separate mock. No network access or package installation is needed to run the extracted app with Node 22+ already installed.
+
+1. Extract this whole archive, preserving the public folder.
+2. In the extracted folder run: node serve.mjs
+3. Open http://127.0.0.1:3074 in the same managed browser profile every time.
+4. Stop the local server with Ctrl+C when finished.
+
+The register is stored in this browser and origin. Changing browser profile, hostname or port will open a different register. Clearing browser data deletes the register. You cannot share a register across devices. The server only listens on this device. Do not use this as a shared university database or log personal student details. The hosting-ready files are inside public/.

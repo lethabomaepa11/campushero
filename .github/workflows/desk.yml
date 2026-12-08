@@ -28,3 +28,21 @@ jobs:
           trap 'kill "$server" 2>/dev/null || true' EXIT
           curl --fail --silent --retry 25 --retry-delay 1 --retry-connrefused "$DESK_TEST_URL" >/dev/null
           npm run test:desk
+      - name: Build and verify a portable static release
+        shell: bash
+        run: |
+          npm run generate
+          mkdir desk-release
+          cp -r .output/public desk-release/public
+          cp scripts/serve-desk.mjs desk-release/serve.mjs
+          cp docs/portable-desk.txt desk-release/START-HERE.txt
+          node desk-release/serve.mjs > "$RUNNER_TEMP/campusdesk-static.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 25 --retry-delay 1 --retry-connrefused "$DESK_TEST_URL" >/dev/null
+          npm run test:desk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CampusHero-Desk
+          path: desk-release/
+          if-no-files-found: error

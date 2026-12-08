@@ -13,3 +13,8 @@ There is no cross-device sync, access management, backup or recovery in this edi
 ## Verify
 
 Run `npm ci`, `npm run build` and start the Nuxt server with `node .output/server/index.mjs`. With Playwright available, run `node tests/desk.browser.mjs` against a local build (default: http://127.0.0.1:3000). Use `DESK_TEST_URL` to change the loopback port and `EDGE_PATH` to select an installed headless Chromium or Edge. Browser tests use an isolated empty profile and synthetic property only.
+
+
+## Run the built app without hosting
+
+Every successful desk PR acceptance run includes a **CampusHero-Desk** artifact. Download and extract the ZIP, then run `node serve.mjs` inside the extracted folder and open http://127.0.0.1:3074. The static files in `public/` can also be hosted over HTTPS; the register still belongs to each browser origin, not the server. A GitHub artifact is not a publicly hosted preview or production deployment.
