@@ -25,11 +25,11 @@ jobs:
       - name: Verify the static release through Chromium
         shell: bash
         run: |
-          mkdir .release
-          cp -r build .release/public
-          cp scripts/serve-desk.mjs .release/serve.mjs
-          cp START-HERE.txt .release/
-          node .release/serve.mjs > "$RUNNER_TEMP/campusdesk-svelte.log" 2>&1 &
+          mkdir desk-release
+          cp -r build desk-release/public
+          cp scripts/serve-desk.mjs desk-release/serve.mjs
+          cp START-HERE.txt desk-release/
+          node desk-release/serve.mjs > "$RUNNER_TEMP/campusdesk-svelte.log" 2>&1 &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           curl --fail --silent --retry 25 --retry-delay 1 --retry-connrefused "$DESK_TEST_URL" >/dev/null
@@ -37,5 +37,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: CampusHero-SvelteKit-Desk
-          path: apps/desk/.release/
+          path: apps/desk/desk-release/
           if-no-files-found: error
