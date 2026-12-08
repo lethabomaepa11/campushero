@@ -3,7 +3,7 @@
 
 **Lost something on campus? Don’t panic — we’ve got your back.**
 
-CampusHero lets you report lost or found items and helps reunite them with their rightful owners using smart matching and a helpful student community.
+**Available now on this branch:** a single-device [lost property desk](docs/desk.md). It logs found items, issues private receipts after an in-person ownership check, and records collection. No account or backend is required. The ideas below describe the broader roadmap, not features of this release.
 
 ---
 

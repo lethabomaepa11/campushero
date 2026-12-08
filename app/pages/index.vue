@@ -1,124 +1,41 @@
-
 <script setup lang="ts">
-import type { NavigationMenuItem } from '@nuxt/ui'
-
-const items = ref<NavigationMenuItem[]>([
-  {
-    label: 'Guide',
-    icon: 'i-lucide-book-open',
-    to: '/getting-started',
-    children: [
-      {
-        label: 'Introduction',
-        description: 'Fully styled and customizable components for Nuxt.',
-        icon: 'i-lucide-house'
-      },
-      {
-        label: 'Installation',
-        description: 'Learn how to install and configure Nuxt UI in your application.',
-        icon: 'i-lucide-cloud-download'
-      },
-      {
-        label: 'Icons',
-        icon: 'i-lucide-smile',
-        description: 'You have nothing to do, @nuxt/icon will handle it automatically.'
-      },
-      {
-        label: 'Colors',
-        icon: 'i-lucide-swatch-book',
-        description: 'Choose a primary and a neutral color from your Tailwind CSS theme.'
-      },
-      {
-        label: 'Theme',
-        icon: 'i-lucide-cog',
-        description: 'You can customize components by using the `class` / `ui` props or in your app.config.ts.'
-      }
-    ]
-  },
-  {
-    label: 'Composables',
-    icon: 'i-lucide-database',
-    to: '/composables',
-    children: [
-      {
-        label: 'defineShortcuts',
-        icon: 'i-lucide-file-text',
-        description: 'Define shortcuts for your application.',
-        to: '/composables/define-shortcuts'
-      },
-      {
-        label: 'useOverlay',
-        icon: 'i-lucide-file-text',
-        description: 'Display a modal/slideover within your application.',
-        to: '/composables/use-overlay'
-      },
-      {
-        label: 'useToast',
-        icon: 'i-lucide-file-text',
-        description: 'Display a toast within your application.',
-        to: '/composables/use-toast'
-      }
-    ]
-  },
-  {
-    label: 'Components',
-    icon: 'i-lucide-box',
-    to: '/components',
-    active: true,
-    children: [
-      {
-        label: 'Link',
-        icon: 'i-lucide-file-text',
-        description: 'Use NuxtLink with superpowers.',
-        to: '/components/link'
-      },
-      {
-        label: 'Modal',
-        icon: 'i-lucide-file-text',
-        description: 'Display a modal within your application.',
-        to: '/components/modal'
-      },
-      {
-        label: 'NavigationMenu',
-        icon: 'i-lucide-file-text',
-        description: 'Display a list of links.',
-        to: '/components/navigation-menu'
-      },
-      {
-        label: 'Pagination',
-        icon: 'i-lucide-file-text',
-        description: 'Display a list of pages.',
-        to: '/components/pagination'
-      },
-      {
-        label: 'Popover',
-        icon: 'i-lucide-file-text',
-        description: 'Display a non-modal dialog that floats around a trigger element.',
-        to: '/components/popover'
-      },
-      {
-        label: 'Progress',
-        icon: 'i-lucide-file-text',
-        description: 'Show a horizontal bar to indicate task progression.',
-        to: '/components/progress'
-      }
-    ]
-  },
-  {
-    label: 'GitHub',
-    icon: 'i-simple-icons-github',
-    badge: '3.8k',
-    to: 'https://github.com/nuxt/ui',
-    target: '_blank'
-  },
-  {
-    label: 'Help',
-    icon: 'i-lucide-circle-help',
-    disabled: true
-  }
-])
+import { listItems, logItem, issueReceipt, handover, removeReturned } from '../utils/desk'
+import type {DeskItem,Stage} from '../utils/desk'
+useHead({title:'CampusHero · Lost property desk', meta:[{name:'description',content:'A private, single-device register for logging found property and confirming campus collections.'}]})
+const items=ref<DeskItem[]>([]), ready=ref(false), busy=ref(false), error=ref(''), notice=ref(''), filter=ref<Stage|'all'>('all')
+const title=ref(''), area=ref(''), action=ref(''), selected=ref(''), proof=ref(false), input=ref(''), ticket=ref(''), ticketTitle=ref('')
+const names={found:'At the desk',held:'Awaiting pickup',returned:'Collected'}
+const visible=computed(()=>filter.value==='all'?items.value:items.value.filter(i=>i.stage===filter.value))
+async function reload(){try{items.value=await listItems();ready.value=true}catch{ready.value=false;error.value='Storage is unavailable. Open this desk in a browser that allows local storage.'}}
+onMounted(()=>{reload();window.addEventListener('focus',reload)})
+onUnmounted(()=>window.removeEventListener('focus',reload))
+function cancel(){action.value='';selected.value='';proof.value=false;input.value=''}
+function start(i:DeskItem,a:string){cancel();ticket.value='';error.value='';notice.value='';selected.value=i.id;action.value=a;nextTick(()=>document.getElementById('item-action')?.focus())}
+async function run(f:()=>Promise<void>){if(busy.value)return;busy.value=true;error.value='';notice.value='';try{await f()}catch(e){error.value=e instanceof Error?e.message:'Could not save this change.'}finally{await reload();busy.value=false}}
+function add(){run(async()=>{await logItem(title.value,area.value);title.value='';area.value='';filter.value='all';notice.value='Item added to the register.'})}
+function confirm(i:DeskItem){run(async()=>{
+  if(action.value==='claim'||action.value==='replace'){if(!proof.value)throw new Error('Check ownership in person first.');ticket.value=await issueReceipt(i.id,action.value==='replace');ticketTitle.value=i.title;notice.value='Receipt issued.'}
+  else if(action.value==='collect'){await handover(i.id,input.value);notice.value='Collection confirmed.'}
+  else if(action.value==='remove'){await removeReturned(i.id);notice.value='Completed record removed.'}
+  cancel()
+})}
 </script>
-
-<template>
-  <UNavigationMenu :items="items" class="w-full justify-center" />
-</template>
+<template><main class="desk">
+<header><span class="wordmark">Campus<span>Hero</span></span><span class="tag">Lost &amp; found</span></header>
+<section class="intro"><p class="eyebrow">CAMPUS SERVICES / SINGLE-DEVICE DESK</p><h1>Lost property desk</h1><p>Log what came in, check ownership in person, and match the private receipt at pickup.</p></section>
+<aside class="privacy"><strong>Only on this device.</strong> Use a managed desk browser. Records are not shared or backed up. Clearing browser data erases them. Don’t enter names, student numbers, contact details or identifying marks.</aside>
+<section class="box" aria-labelledby="log-title"><h2 id="log-title">Log a found item</h2><form class="intake" @submit.prevent="add"><label>Item description<input v-model="title" maxlength="70" placeholder="e.g. Navy water bottle" required /></label><label>Found near<input v-model="area" maxlength="70" placeholder="e.g. Library foyer" required /></label><button :disabled="!ready||busy">Add to register</button></form></section>
+<p v-if="error" class="error" role="alert">{{error}}</p><p v-if="notice" role="status">{{notice}}</p>
+<section v-if="ticket" class="receipt" aria-label="Private collection receipt"><p class="eyebrow">PRIVATE COLLECTION RECEIPT</p><h2>{{ticketTitle}}</h2><p>Give this receipt to the claimant now. Only its fingerprint is stored; the code won’t appear again.</p><output>{{ticket}}</output><button class="secondary" @click="ticket=''">Hide receipt</button></section>
+<section class="register"><div class="register-head"><h2>Desk register</h2><label>Show <select v-model="filter" @change="cancel"><option value="all">All items</option><option value="found">At the desk</option><option value="held">Awaiting pickup</option><option value="returned">Collected</option></select></label></div>
+<p v-if="!ready">Waiting for this device’s register…</p><div v-else-if="!visible.length" class="empty">{{ items.length?'No items in this view.':'The desk is clear. Add a found item to start.' }}</div>
+<article v-for="i in visible" :key="i.id"><div class="info"><span class="badge" :class="i.stage">{{names[i.stage]}}</span><h3>{{i.title}}</h3><p>{{i.area}} · Logged {{new Date(i.foundAt).toLocaleDateString()}}</p></div>
+<div class="actions"><button v-if="i.stage==='found'" :disabled="busy" @click="start(i,'claim')">Record claim</button><template v-if="i.stage==='held'"><button :disabled="busy" @click="start(i,'collect')">Confirm pickup</button><button class="secondary" :disabled="busy" @click="start(i,'replace')">Replace receipt</button></template><button v-if="i.stage==='returned'" class="secondary" :disabled="busy" @click="start(i,'remove')">Remove record</button></div>
+<form v-if="selected===i.id" id="item-action" class="confirm" tabindex="-1" @submit.prevent="confirm(i)">
+<template v-if="action==='claim'||action==='replace'"><p>{{action==='replace'?'Replacing this receipt invalidates the old one. Recheck ownership first.':'Ask the claimant for a distinguishing feature not shown in the listing. Do not record their answer.'}}</p><label class="check"><input v-model="proof" type="checkbox" required /> I checked ownership in person</label></template>
+<label v-else-if="action==='collect'">Collection receipt<input v-model="input" required maxlength="70" autocomplete="off" spellcheck="false" /></label><p v-else>Remove this completed entry from this device? This cannot be undone.</p>
+<div class="actions"><button :disabled="busy||((action==='claim'||action==='replace')&&!proof)">{{action==='collect'?'Complete handover':action==='remove'?'Permanently remove':'Issue private receipt'}}</button><button type="button" class="secondary" @click="cancel">Cancel</button></div></form>
+</article></section></main></template>
+<style scoped>
+:global(body){margin:0;background:#f5f6fa;color:#18213d;font-family:system-ui,sans-serif}.desk{max-width:960px;margin:0 auto;padding:0 24px 64px}.desk header,.register-head,.actions{display:flex;align-items:center;gap:12px}.desk header{justify-content:space-between;padding:22px 0;border-bottom:1px solid #d9dfec}.wordmark{font-weight:850;font-size:1.42rem}.wordmark span{color:#4656be}.tag,.badge{font-size:.78rem;font-weight:700;padding:5px 10px;border-radius:20px;background:#e2e6f5}.intro{padding:38px 0 22px}.eyebrow{font-size:.7rem;letter-spacing:.13em;font-weight:800;color:#4756a0}.desk h1{font-size:clamp(2.2rem,6vw,3.4rem);line-height:1.1;letter-spacing:-.055em;font-weight:800;margin:6px 0 12px}.desk p{line-height:1.55}.desk h2{font-size:1.3rem;letter-spacing:-.03em;font-weight:760}.desk h3{font-size:1.12rem;font-weight:700;margin:8px 0 2px}.privacy,.empty,.receipt,.box,.desk article{border-radius:14px;padding:18px 20px}.privacy{background:#e8edf9;color:#2d3d63;font-size:.9rem}.box,.desk article{border:1px solid #dce1ef;background:white}.box,.register,.receipt{margin-top:24px}.intake{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:12px;margin-top:12px}.desk label{display:grid;gap:5px;font-weight:650;font-size:.9rem}.desk input:not([type=checkbox]),.desk select{box-sizing:border-box;width:100%;border:1px solid #8792ae;border-radius:8px;background:white;padding:9px 10px;color:#18213d}.desk button{background:#3948a1;color:white;border-radius:8px;padding:10px 14px;font-weight:650;cursor:pointer}.desk button.secondary{background:#eef0f7;color:#263761}.desk button:disabled{opacity:.55;cursor:not-allowed}.desk :focus-visible{outline:3px solid #526ab8;outline-offset:2px}.register-head{justify-content:space-between;margin-bottom:12px}.empty{border:1px dashed #9da7bf}.desk article{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:9px 0}.info{margin-right:auto}.actions{flex-wrap:wrap}.badge.held,.receipt{background:#fff0ce;color:#694b0d}.badge.returned{background:#d9eee4;color:#24503a}.desk output{display:block;font-family:monospace;font-size:clamp(.95rem,4vw,1.6rem);font-weight:700;margin:12px 0;user-select:all}.confirm{flex:1 0 100%;border-top:1px solid #dce1ef;padding-top:12px}.confirm .actions{margin-top:10px}.check{display:flex!important;align-items:center;gap:8px}.error{color:#912a2a;background:#fff0ed;padding:10px}.desk [role=status]{color:#255242;margin-top:8px}@media(max-width:620px){.desk{padding:0 14px 40px}.intake{grid-template-columns:1fr}.desk article{align-items:start}.intro{padding-top:26px}}
+</style>
