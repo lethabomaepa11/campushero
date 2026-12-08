@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte'
-  import { listItems, logItem, issueReceipt, handover, removeReturned } from '$lib/desk'
+  import { listItems, logItem, issueReceipt, handover, removeReturned, logSample, samples, sampleOnly } from '$lib/desk'
   import type { DeskItem, Stage } from '$lib/desk'
 
   type Action = 'claim' | 'replace' | 'collect' | 'remove'
@@ -12,6 +12,7 @@
   let filter = $state<Stage | 'all'>('all')
   let title = $state('')
   let area = $state('')
+  let sampleKey = $state('')
   let action = $state<Action | null>(null)
   let selected = $state('')
   let proof = $state(false)
@@ -69,7 +70,9 @@
   function add(event: SubmitEvent) {
     event.preventDefault()
     void run(async () => {
-      await logItem(title, area)
+      if (sampleOnly) await logSample(sampleKey)
+      else await logItem(title, area)
+      sampleKey = ''
       title = ''
       area = ''
       filter = 'all'
@@ -106,23 +109,39 @@
 <svelte:head>
   <title>CampusHero · Lost property desk</title>
   <meta name="description" content="A single-device register for logging found property and confirming campus collections." />
+  {#if sampleOnly}<meta name="robots" content="noindex, nofollow" />{/if}
 </svelte:head>
 
 <main class="desk">
   <header><span class="wordmark">Campus<span>Hero</span></span><span class="tag">Lost &amp; found</span></header>
 
   <section class="intro">
-    <p class="eyebrow">CAMPUS SERVICES / SINGLE-DEVICE DESK</p>
+    <p class="eyebrow">{sampleOnly ? "PUBLIC TEST / SYNTHETIC ITEMS ONLY" : "CAMPUS SERVICES / SINGLE-DEVICE DESK"}</p>
     <h1>Lost property desk</h1>
     <p>Log what came in, check ownership in person, and match the private receipt at pickup.</p>
   </section>
+  {#if sampleOnly}
+    <aside class="privacy"><strong>Practice only.</strong> This test offers preset, imaginary items and does not accept real reports, names, or contact details. Practice state stays in this browser. There is no connection to a university or an actual campus desk.</aside>
+  {:else}
   <aside class="privacy"><strong>Only on this device.</strong> Use a managed desk browser. Records are not shared or backed up. Clearing browser data erases them. Don’t enter names, student numbers, contact details or identifying marks.</aside>
+  {/if}
 
   <section class="box" aria-labelledby="log-title">
     <h2 id="log-title">Log a found item</h2>
-    <form class="intake" onsubmit={add}>
+    <form class="intake" class:sampleOnly onsubmit={add}>
+      {#if sampleOnly}
+        <label>Practice item
+          <select bind:value={sampleKey} required disabled={!ready || busy}>
+            <option value="">Choose a preset item</option>
+            {#each samples as sample (sample.key)}
+              <option value={sample.key}>{sample.title} · {sample.area}</option>
+            {/each}
+          </select>
+        </label>
+      {:else}
       <label>Item description <input bind:value={title} maxlength="70" placeholder="e.g. Navy water bottle" required disabled={!ready || busy} /></label>
       <label>Found near <input bind:value={area} maxlength="70" placeholder="e.g. Library foyer" required disabled={!ready || busy} /></label>
+      {/if}
       <button disabled={!ready || busy}>Add to register</button>
     </form>
   </section>
@@ -171,9 +190,9 @@
           <form id="item-action" class="confirm" onsubmit={(event) => confirm(event, item)}>
             {#if action === 'claim' || action === 'replace'}
               <p>{action === 'replace' ? 'Replacing this receipt invalidates the old one. Recheck ownership first.' : 'Ask the claimant for a distinguishing feature not shown in the listing. Do not record their answer.'}</p>
-              <label class="check"><input type="checkbox" bind:checked={proof} required disabled={busy} /> I checked ownership in person</label>
+              <label class="check"><input type="checkbox" bind:checked={proof} required disabled={busy} /> {sampleOnly ? "Simulate checking ownership in person" : "I checked ownership in person"}</label>
             {:else if action === 'collect'}
-              <label>Collection receipt <input bind:value={input} required maxlength="70" autocomplete="off" spellcheck="false" disabled={busy} /></label>
+              <label>Collection receipt <input bind:value={input} required maxlength="24" autocomplete="off" spellcheck="false" disabled={busy} /></label>
             {:else}
               <p>Remove this completed entry from this device? This cannot be undone.</p>
             {/if}
@@ -207,6 +226,7 @@
 .box,.desk article{border:1px solid #dce1ef;background:white}
 .box,.register,.receipt{margin-top:24px}
 .intake{display:grid;grid-template-columns:1fr 1fr auto;align-items:end;gap:12px;margin-top:12px}
+ .intake.sampleOnly{grid-template-columns:1fr auto}
 .desk label{display:grid;gap:5px;font-weight:650;font-size:.9rem}
 .desk input:not([type=checkbox]),.desk select{box-sizing:border-box;width:100%;border:1px solid #8792ae;border-radius:8px;background:white;padding:9px 10px;color:#18213d}
 .desk button{background:#3948a1;color:white;border-radius:8px;padding:10px 14px;font-weight:650;cursor:pointer}
@@ -227,7 +247,7 @@
 .error{color:#912a2a;background:#fff0ed;padding:10px}
 .desk [role=status]{color:#255242;margin-top:8px}
 @media(max-width:620px){.desk{padding:0 14px 40px}
-.intake{grid-template-columns:1fr}
+.intake,.intake.sampleOnly{grid-template-columns:1fr}
 .desk article{align-items:start}
 .intro{padding-top:26px}}
 

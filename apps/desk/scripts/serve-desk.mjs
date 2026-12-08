@@ -14,7 +14,8 @@ const server = createServer(async (req,res) => {
     const route = decodeURIComponent(new URL(req.url,'http://127.0.0.1').pathname)
     const parts = route.split('/').filter(Boolean)
     if (parts.some(p => p==='..' || p==='.' || /[\\:\x00]/.test(p))) {res.writeHead(400).end();return}
-    const filename=path.join(root,...(parts.length?parts:['index.html']))
+    if (route.endsWith('/')) parts.push('index.html')
+    const filename=path.join(root,...parts)
     const rel=path.relative(root,filename)
     if(rel.startsWith('..') || path.isAbsolute(rel)){res.writeHead(404).end();return}
     const f=await stat(filename)

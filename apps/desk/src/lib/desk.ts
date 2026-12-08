@@ -1,9 +1,22 @@
+export const sampleOnly = import.meta.env.VITE_DESK_SAMPLE_ONLY === 'true'
+export const samples = [
+  { key: 'bottle', title: 'Synthetic blue bottle', area: 'Practice hall' },
+  { key: 'notebook', title: 'Synthetic green notebook', area: 'Training library' },
+  { key: 'umbrella', title: 'Synthetic purple umbrella', area: 'Sample student centre' }
+] as const
+
+export async function logSample(key: string) {
+  const sample = samples.find(item => item.key === key)
+  if (!sample) throw new Error('Choose one of the practice items.')
+  await logItem(sample.title, sample.area)
+}
+
 export type Stage = 'found' | 'held' | 'returned'
 export interface DeskItem { id: string; title: string; area: string; stage: Stage; foundAt: number; heldAt?: number; returnedAt?: number; receiptHash?: string }
 let database: Promise<IDBDatabase> | undefined
 function db() {
   if (!database) database = new Promise((resolve, reject) => {
-    const q = indexedDB.open('campushero-desk', 1)
+    const q = indexedDB.open(sampleOnly ? 'campushero-desk-synthetic' : 'campushero-desk', 1)
     q.onupgradeneeded = () => q.result.createObjectStore('items', { keyPath:'id' })
     q.onsuccess = () => { q.result.onversionchange = () => { q.result.close(); database = undefined }; resolve(q.result) }
     q.onerror = () => { database = undefined; reject(new Error('This browser cannot open the desk register.')) }
@@ -32,6 +45,9 @@ async function change(id: string, apply: (item?:DeskItem) => DeskItem | null): P
 }
 export async function logItem(title: string, area: string) {
   title=title.trim();area=area.trim()
+  if (sampleOnly && !samples.some(sample => sample.title === title && sample.area === area)) {
+    throw new Error('This public test uses sample items only.')
+  }
   if(!title || title.length>70 || !area || area.length>70) throw new Error('Use 1–70 characters in each field.')
   const id=crypto.randomUUID()
   await change(id, item => { if(item) throw new Error('Please try again.'); return {id,title,area,stage:'found',foundAt:Date.now()} })

@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { chromium } from 'playwright'
 
 const base = new URL(process.env.DESK_TEST_URL || 'http://127.0.0.1:3074')
-if (!['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)) throw Error('Loopback tests only')
+const sampleMode = process.env.DESK_TEST_SAMPLE_ONLY === '1'
+const isLoopback = ['localhost', '127.0.0.1', '[::1]'].includes(base.hostname)
+const isCampusPages = base.href === 'https://lethabomaepa11.github.io/campushero/'
+if (!isLoopback && !(sampleMode && isCampusPages)) throw Error('Only loopback and the exact synthetic CampusHero Pages address are allowed')
 
 const browser = await chromium.launch({
   headless: true,
@@ -13,7 +16,7 @@ try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
   const outside = []
   await context.route('**/*', route => {
-    if (new URL(route.request().url()).origin === base.origin) return route.continue()
+    if (route.request().method() === 'GET' && new URL(route.request().url()).origin === base.origin) return route.continue()
     outside.push(route.request().url())
     return route.abort()
   })
@@ -25,8 +28,17 @@ try {
   const empty = 'The desk is clear. Add a found item to start.'
   await page.goto(base.href)
   await has(empty)
-  await page.getByLabel('Item description').fill('Synthetic blue bottle')
-  await page.getByLabel('Found near').fill('Practice hall')
+  if (sampleMode) {
+    await has('PUBLIC TEST / SYNTHETIC ITEMS ONLY')
+    assert.equal(await page.getByLabel('Item description').count(), 0)
+    assert.equal(await page.getByLabel('Found near').count(), 0)
+    assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow')
+    await page.getByLabel('Practice item').selectOption('bottle')
+  } else {
+    await page.getByLabel('Item description').fill('Synthetic blue bottle')
+    await page.getByLabel('Found near').fill('Practice hall')
+  }
+  const ownershipLabel = sampleMode ? 'Simulate checking ownership in person' : 'I checked ownership in person'
   await click('Add to register')
   await has('Synthetic blue bottle')
   await page.reload()
@@ -36,11 +48,11 @@ try {
   stale.on('pageerror', error => errors.push(error.message))
   await stale.goto(base.href)
   await click('Record claim', stale)
-  await stale.getByLabel('I checked ownership in person').check()
+  await stale.getByLabel(ownershipLabel).check()
 
   await click('Record claim')
   assert(await page.getByRole('button', { name: 'Issue private receipt' }).isDisabled())
-  await page.getByLabel('I checked ownership in person').check()
+  await page.getByLabel(ownershipLabel).check()
   await click('Issue private receipt')
   const receipt1 = await page.locator('output').innerText()
   assert.match(receipt1, receiptPattern)
@@ -52,7 +64,7 @@ try {
   await stale.close()
 
   await click('Replace receipt')
-  await page.getByLabel('I checked ownership in person').check()
+  await page.getByLabel(ownershipLabel).check()
   await click('Issue private receipt')
   const receipt2 = await page.locator('output').innerText()
   assert.match(receipt2, receiptPattern)
@@ -72,9 +84,9 @@ try {
   await page.reload()
   await page.getByRole('button', { name: 'Remove record' }).waitFor()
 
-  await page.getByRole('combobox').selectOption('found')
+  await page.getByRole('region', { name: 'Desk register' }).getByRole('combobox').selectOption('found')
   await has('No items in this view.')
-  await page.getByRole('combobox').selectOption('returned')
+  await page.getByRole('region', { name: 'Desk register' }).getByRole('combobox').selectOption('returned')
   await click('Remove record')
   await click('Cancel')
   await has('Synthetic blue bottle')

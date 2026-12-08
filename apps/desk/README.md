@@ -17,3 +17,11 @@ To test in the packaged format, copy `build/` to a `public/` directory alongside
 ## Hosting
 
 For a preview project connected through GitHub, set the project root to `apps/desk`, build command to `npm run build`, and output to `build`. Serve at the root of an HTTPS origin. Do not point the existing production project at this candidate until the separate preview, review, and production approvals are in place. The downloadable CI artifact is not a hosted preview.
+
+## Public synthetic test
+
+The public Pages build must set both DESK_BASE_PATH=/campushero and VITE_DESK_SAMPLE_ONLY=true before npm run build. It is deliberately not the private desktop build. The intake offers fixed practice items only; all actions are browser-local, using a separate sample database, with no accounts, server submissions, or real records.
+
+Only publish the generated build directory from a reviewed commit. The GitHub Pages source is a dedicated pages-campus-desk branch at / containing only generated static files, .nojekyll, and a build-provenance release.json. The root app on master and its hosting are unaffected. Use GitHub’s branch deployment; do not publish the normal desktop build publicly.
+
+On a fresh Chromium browser context the browser smoke can also target the exact Pages URL, using DESK_TEST_SAMPLE_ONLY=1 and DESK_TEST_URL=https://lethabomaepa11.github.io/campushero/ with npm run test:desk. This path uses only preset browser-local samples and forbids network mutations.
